@@ -1,0 +1,17 @@
+BROWSER CONSOLE: debug [vite] connecting...
+BROWSER CONSOLE: debug [vite] connected.
+BROWSER CONSOLE: info %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+RESPONSE NOT OK: 401 http://localhost:3000/api/auth/check
+BROWSER CONSOLE: error Failed to load resource: the server responded with a status of 401 (Unauthorized)
+RESPONSE NOT OK: 401 http://localhost:3000/api/auth/check
+BROWSER CONSOLE: error Failed to load resource: the server responded with a status of 401 (Unauthorized)
+BROWSER CONSOLE: verbose [DOM] Input elements should have autocomplete attributes (suggested: "new-password"): (More info: https://goo.gl/9p2vKq) %o
+RESPONSE NOT OK: 404 http://localhost:3000/favicon.ico
+BROWSER CONSOLE: error Failed to load resource: the server responded with a status of 404 (Not Found)
+BODY HTML FOR /admin:\n 
+    <div id="root"><div class="min-h-screen flex items-center justify-center bg-[var(--color-bg-dark)] font-sans px-6"><div class="glass-panel p-8 md:p-12 rounded-[32px] w-full max-w-md border-t-white/10 border-l-white/10 border-b-black/50 border-r-black/50 shadow-2xl relative overflow-hidden"><div class="absolute top-0 right-0 w-32 h-32 bg-[var(--color-brand-purple)]/20 rounded-full blur-[40px] pointer-events-none"></div><h2 class="text-3xl font-display font-bold text-white mb-8 tracking-tight text-center relative z-10">Admin <span class="text-[var(--color-brand-purple-light)]">Login</span></h2><form class="flex flex-col gap-6 relative z-10"><div class="flex flex-col gap-2"><label class="text-sm font-medium text-gray-400 ml-2 tracking-wide">Password</label><input class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white placeholder-gray-600 focus:outline-none focus:border-[var(--color-brand-purple-light)] focus:bg-white/10 transition-all duration-300 shadow-inner" placeholder="••••••••" required="" type="password" value=""></div><button type="submit" class="w-full py-4 rounded-2xl bg-white text-black font-semibold mt-2 hover:bg-gray-100 transition-colors shadow-[0_0_20px_rgba(255,255,255,0.1)]">Sign In</button></form></div></div></div>
+    <script type="module" src="/src/main.tsx?t=1784059925472"></script>
+  
+
+
+
