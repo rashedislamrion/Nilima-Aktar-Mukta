@@ -23,12 +23,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       CREATE TABLE IF NOT EXISTS projects (
         id SERIAL PRIMARY KEY,
         title TEXT NOT NULL,
+        description TEXT,
         category TEXT NOT NULL,
         image_url TEXT NOT NULL,
         display_order INTEGER DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    // Add description column safely to existing databases
+    try {
+      await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS description TEXT;`);
+    } catch (alterError) {
+      console.error('Error adding description column (might already exist or syntax unsupported):', alterError);
+    }
 
     await pool.query(`
       CREATE TABLE IF NOT EXISTS messages (

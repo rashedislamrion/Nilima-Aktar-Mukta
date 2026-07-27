@@ -4,6 +4,7 @@ import { Plus, Trash2, Edit2, Loader2, UploadCloud } from 'lucide-react';
 interface Project {
   id: number;
   title: string;
+  description?: string;
   category: string;
   image_url: string;
   display_order: number;
@@ -15,7 +16,7 @@ export default function AdminPortfolioManager() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState('');
   
-  const [formData, setFormData] = useState({ id: 0, title: '', category: 'Logo Design', display_order: 0 });
+  const [formData, setFormData] = useState({ id: 0, title: '', description: '', category: 'Logo Design', display_order: 0 });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [existingImageUrl, setExistingImageUrl] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -43,10 +44,10 @@ export default function AdminPortfolioManager() {
 
   const openModal = (project?: Project) => {
     if (project) {
-      setFormData({ id: project.id, title: project.title, category: project.category, display_order: project.display_order });
+      setFormData({ id: project.id, title: project.title, description: project.description || '', category: project.category, display_order: project.display_order });
       setExistingImageUrl(project.image_url);
     } else {
-      setFormData({ id: 0, title: '', category: 'Logo Design', display_order: projects.length });
+      setFormData({ id: 0, title: '', description: '', category: 'Logo Design', display_order: projects.length });
       setExistingImageUrl('');
     }
     setSelectedFile(null);
@@ -97,6 +98,7 @@ export default function AdminPortfolioManager() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: formData.title,
+          description: formData.description,
           category: formData.category,
           display_order: formData.display_order,
           image_url: finalImageUrl,
@@ -164,6 +166,14 @@ export default function AdminPortfolioManager() {
                 <input 
                   type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})}
                   className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-3 text-white focus:border-[var(--color-brand-purple-light)] focus:outline-none transition-colors"
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium text-gray-400 ml-2">Description (Optional)</label>
+                <textarea 
+                  value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} rows={3}
+                  className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-3 text-white focus:border-[var(--color-brand-purple-light)] focus:outline-none transition-colors resize-none"
                 />
               </div>
               

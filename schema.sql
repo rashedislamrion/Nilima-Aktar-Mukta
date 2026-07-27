@@ -1,6 +1,7 @@
 CREATE TABLE projects (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,
+  description TEXT,
   category TEXT NOT NULL,
   image_url TEXT NOT NULL,
   display_order INTEGER DEFAULT 0,

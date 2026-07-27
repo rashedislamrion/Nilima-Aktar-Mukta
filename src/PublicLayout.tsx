@@ -12,7 +12,6 @@ import { Skills } from './components/Skills';
 import { Contact } from './components/Contact';
 import { BackgroundGlow } from './components/BackgroundGlow';
 import { Particles } from './components/Particles';
-import { FloatingInstagram } from './components/FloatingInstagram';
 import { SOCIAL_LINKS } from './config/socials';
 import { Instagram, Facebook, Mail } from 'lucide-react';
 
@@ -21,7 +20,6 @@ export default function PublicLayout() {
     <div className="relative min-h-screen font-sans selection:bg-[var(--color-brand-purple)] selection:text-white">
       <BackgroundGlow />
       <Particles />
-      <FloatingInstagram />
       <Navbar />
       
       <main className="relative z-10">

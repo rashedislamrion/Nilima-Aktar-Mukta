@@ -25,12 +25,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const session = getSession(req);
     if (!session) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { title, category, image_url, display_order = 0 } = req.body;
+    const { title, description, category, image_url, display_order = 0 } = req.body;
 
     try {
       const { rows } = await pool.query(
-        'INSERT INTO projects (title, category, image_url, display_order) VALUES ($1, $2, $3, $4) RETURNING *;',
-        [title, category, image_url, display_order]
+        'INSERT INTO projects (title, description, category, image_url, display_order) VALUES ($1, $2, $3, $4, $5) RETURNING *;',
+        [title, description || null, category, image_url, display_order]
       );
       return res.status(201).json(rows[0]);
     } catch (error) {

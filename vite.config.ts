@@ -2,6 +2,18 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import dotenv from 'dotenv';
+import fs from 'fs';
+
+dotenv.config();
+
+let mockProjects = [
+  { id: '1', title: 'Local Mock Project 1', category: 'Branding', image_url: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=2000' }
+];
+let nextProjectId = 2;
+
+let mockMessages: any[] = [];
+let nextMessageId = 1;
 
 // Custom plugin to mock Vercel API routes when running standard `vite dev`
 const mockVercelApi = () => ({
@@ -50,23 +62,94 @@ const mockVercelApi = () => ({
         return;
       }
 
-      if (req.url === '/api/projects') {
-        res.statusCode = 200;
-        res.end(JSON.stringify([
-          { id: '1', title: 'Local Mock Project 1', category: 'Branding', image_url: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=2000' }
-        ]));
-        return;
+      if (req.url === '/api/projects' || req.url?.startsWith('/api/projects/')) {
+        if (req.method === 'GET') {
+          res.statusCode = 200;
+          res.end(JSON.stringify(mockProjects));
+          return;
+        }
+
+        if (req.method === 'POST') {
+          getBody().then((body: any) => {
+            const newProj = { id: String(nextProjectId++), ...body };
+            mockProjects.push(newProj);
+            res.statusCode = 201;
+            res.end(JSON.stringify(newProj));
+          });
+          return;
+        }
+
+        if (req.method === 'DELETE') {
+          const id = req.url.split('/').pop();
+          mockProjects = mockProjects.filter((p: any) => p.id !== id);
+          res.statusCode = 200;
+          res.end(JSON.stringify({ success: true }));
+          return;
+        }
+
+        if (req.method === 'PUT') {
+          const id = req.url.split('/').pop();
+          getBody().then((body: any) => {
+            mockProjects = mockProjects.map((p: any) => p.id === id ? { ...p, ...body } : p);
+            res.statusCode = 200;
+            res.end(JSON.stringify(mockProjects.find((p: any) => p.id === id)));
+          });
+          return;
+        }
       }
 
-      if (req.url === '/api/messages') {
-        res.statusCode = 200;
-        res.end(JSON.stringify([]));
-        return;
+      if (req.url === '/api/messages' || req.url?.startsWith('/api/messages/')) {
+        if (req.method === 'GET') {
+          res.statusCode = 200;
+          res.end(JSON.stringify(mockMessages));
+          return;
+        }
+
+        if (req.method === 'POST') {
+          getBody().then((body: any) => {
+            const newMsg = { 
+              id: String(nextMessageId++), 
+              ...body, 
+              created_at: new Date().toISOString() 
+            };
+            mockMessages.unshift(newMsg); // add to top
+            res.statusCode = 201;
+            res.end(JSON.stringify(newMsg));
+          });
+          return;
+        }
+
+        if (req.method === 'DELETE') {
+          const id = req.url.split('/').pop();
+          mockMessages = mockMessages.filter(m => m.id !== id);
+          res.statusCode = 200;
+          res.end(JSON.stringify({ success: true }));
+          return;
+        }
       }
 
       if (req.url === '/api/health') {
         res.statusCode = 200;
         res.end(JSON.stringify({ status: 'ok', mock: true }));
+        return;
+      }
+
+      if (req.url?.startsWith('/api/upload')) {
+        const urlParams = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+        const filename = urlParams.searchParams.get('filename') || `upload-${Date.now()}.png`;
+        const uploadDir = path.resolve(__dirname, 'public/uploads');
+        if (!fs.existsSync(uploadDir)) {
+          fs.mkdirSync(uploadDir, { recursive: true });
+        }
+        const filePath = path.join(uploadDir, filename);
+        
+        const fileStream = fs.createWriteStream(filePath);
+        req.pipe(fileStream);
+        
+        req.on('end', () => {
+          res.statusCode = 200;
+          res.end(JSON.stringify({ url: `/uploads/${filename}` }));
+        });
         return;
       }
 

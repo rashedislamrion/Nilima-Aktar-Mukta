@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Section } from './Section';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
 
 import nexoroBrand from '../assets/images/portfolio/nexoro-brand.jpg';
 import travenixBrand from '../assets/images/portfolio/travenix-brand.jpg';
@@ -110,9 +110,19 @@ const projects: Project[] = [
 
 export function Portfolio() {
   const [activeTab, setActiveTab] = useState('All');
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [fetchedProjects, setFetchedProjects] = useState<Project[]>([]);
   const [useFallback, setUseFallback] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // Close modal on escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedProject(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   useEffect(() => {
     fetch('/api/projects')
@@ -176,20 +186,27 @@ export function Portfolio() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="flex flex-wrap gap-2 p-1.5 glass-panel rounded-full w-fit border-t-white/10 border-l-white/10 border-b-black/50 border-r-black/50"
+          className="flex flex-wrap gap-2 p-1.5 glass-panel rounded-[2rem] w-fit border-t-white/10 border-l-white/10 border-b-black/50 border-r-black/50"
         >
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveTab(cat)}
-              className={`px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 ${
+              className={`relative px-6 py-2.5 rounded-full text-sm font-medium transition-colors duration-300 ${
                 activeTab === cat
-                  ? 'bg-white text-black shadow-lg'
+                  ? 'text-black'
                   : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              {cat}
+              {activeTab === cat && (
+                <motion.div
+                  layoutId="activeTab"
+                  className="absolute inset-0 bg-white rounded-full shadow-lg"
+                  style={{ zIndex: 0 }}
+                  transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                />
+              )}
+              <span className="relative z-10">{cat}</span>
             </button>
           ))}
         </motion.div>
@@ -209,6 +226,7 @@ export function Portfolio() {
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.4 }}
               className="group cursor-pointer"
+              onClick={() => setSelectedProject(project)}
             >
               <div className="glass-panel p-3 md:p-4 rounded-[24px] md:rounded-[32px] transition-all duration-500 hover:border-[var(--color-brand-purple-light)] hover:bg-white/5 h-full flex flex-col border-t-white/10 border-l-white/10 border-b-black/50 border-r-black/50 shadow-xl hover:shadow-[0_8px_30px_rgba(155,93,229,0.15)]">
                 <div className="w-full aspect-[4/3] rounded-[16px] md:rounded-[24px] mb-4 md:mb-6 relative overflow-hidden flex items-center justify-center border border-white/5">
@@ -221,7 +239,8 @@ export function Portfolio() {
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500 z-10" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
 
-                  <div className="absolute top-3 right-3 md:top-4 md:right-4 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 border border-white/20 shadow-lg z-20">
+                  <div className="absolute top-3 right-3 md:top-4 md:right-4 flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-white/10 backdrop-blur-md opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 border border-white/20 shadow-lg z-20">
+                    <span className="text-white text-xs font-medium hidden md:block">View Details</span>
                     <ArrowUpRight className="w-4 h-4 md:w-5 md:h-5 text-white" />
                   </div>
                 </div>
@@ -243,6 +262,55 @@ export function Portfolio() {
           ))}
         </AnimatePresence>
       </motion.div>
+
+      {/* Modal */}
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+            onClick={() => setSelectedProject(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              transition={{ type: "spring", duration: 0.5, bounce: 0.2 }}
+              className="relative w-full max-w-4xl max-h-[90vh] glass-panel rounded-[32px] overflow-hidden border border-white/10 shadow-2xl flex flex-col md:flex-row bg-black/60"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/50 text-white hover:bg-white/20 transition-colors border border-white/10"
+                onClick={() => setSelectedProject(null)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="w-full md:w-3/5 h-64 md:min-h-[500px] bg-black/50 relative border-r border-white/10 p-4 md:p-8 flex items-center justify-center">
+                <img
+                  src={selectedProject.image}
+                  alt={selectedProject.alt}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="w-full md:w-2/5 p-6 md:p-8 flex flex-col justify-center overflow-y-auto">
+                <span className="text-[var(--color-brand-purple-light)] text-xs font-semibold uppercase tracking-widest mb-2">
+                  {selectedProject.category}
+                </span>
+                <h3 className="text-2xl md:text-3xl font-display font-semibold text-white mb-4">
+                  {selectedProject.title}
+                </h3>
+                {selectedProject.description && (
+                  <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-wrap">
+                    {selectedProject.description}
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Section>
   );
 }

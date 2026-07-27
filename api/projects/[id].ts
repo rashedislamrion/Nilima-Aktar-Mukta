@@ -17,11 +17,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { id } = req.query;
 
   if (req.method === 'PUT') {
-    const { title, category, image_url, display_order } = req.body;
+    const { title, description, category, image_url, display_order } = req.body;
     try {
       const { rows } = await pool.query(
-        'UPDATE projects SET title = $1, category = $2, image_url = $3, display_order = $4 WHERE id = $5 RETURNING *;',
-        [title, category, image_url, display_order, id]
+        'UPDATE projects SET title = $1, description = $2, category = $3, image_url = $4, display_order = $5 WHERE id = $6 RETURNING *;',
+        [title, description || null, category, image_url, display_order, id]
       );
       if (rows.length === 0) return res.status(404).json({ error: 'Project not found' });
       return res.status(200).json(rows[0]);
