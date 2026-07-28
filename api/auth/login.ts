@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { signToken } from '../utils/auth';
+import { signToken } from '../utils/auth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {

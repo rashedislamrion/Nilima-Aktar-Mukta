@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createPool } from '@vercel/postgres';
-import { getSession } from '../utils/auth';
+import { getSession } from '../utils/auth.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const connectionString = process.env.POSTGRES_URL || process.env.DATABASE_URL;

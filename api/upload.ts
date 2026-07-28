@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { put } from '@vercel/blob';
-import { getSession } from './utils/auth';
+import { getSession } from './utils/auth.js';
 
 export const config = {
   api: {
