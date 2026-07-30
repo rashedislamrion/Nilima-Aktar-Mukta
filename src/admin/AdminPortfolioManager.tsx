@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Trash2, Edit2, Loader2, UploadCloud } from 'lucide-react';
+import { Plus, Trash2, Edit2, Loader2, UploadCloud, CheckCircle2 } from 'lucide-react';
 
 interface Project {
   id: number;
@@ -17,8 +17,9 @@ export default function AdminPortfolioManager() {
   const [error, setError] = useState('');
   
   const [formData, setFormData] = useState({ id: 0, title: '', description: '', category: 'Logo Design', display_order: 0 });
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [existingImageUrl, setExistingImageUrl] = useState('');
+  const [uploadedImageUrl, setUploadedImageUrl] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -45,12 +46,13 @@ export default function AdminPortfolioManager() {
   const openModal = (project?: Project) => {
     if (project) {
       setFormData({ id: project.id, title: project.title, description: project.description || '', category: project.category, display_order: project.display_order });
-      setExistingImageUrl(project.image_url);
+      setUploadedImageUrl(project.image_url);
     } else {
       setFormData({ id: 0, title: '', description: '', category: 'Logo Design', display_order: projects.length });
-      setExistingImageUrl('');
+      setUploadedImageUrl('');
     }
-    setSelectedFile(null);
+    setUploadError('');
+    setError('');
     setIsModalOpen(true);
   };
 
@@ -66,30 +68,55 @@ export default function AdminPortfolioManager() {
     }
   };
 
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+    
+    setIsUploading(true);
+    setUploadError('');
+    
+    try {
+      const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        body: file,
+        headers: {
+          'Content-Type': file.type || 'image/jpeg',
+        }
+      });
+      
+      const data = await res.json();
+      
+      if (res.ok) {
+        setUploadedImageUrl(data.url);
+      } else {
+        setUploadError(data.error || data.message || 'Failed to upload image.');
+        setUploadedImageUrl('');
+      }
+    } catch (err) {
+      console.error('Error uploading file:', err);
+      setUploadError('Network error during upload.');
+      setUploadedImageUrl('');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (isUploading) {
+      setError('Please wait for the image upload to finish.');
+      return;
+    }
+    
+    if (!uploadedImageUrl) {
+      setError('An image is required. Please upload one before saving.');
+      return;
+    }
+
     setIsSaving(true);
     setError('');
     
     try {
-      let finalImageUrl = existingImageUrl;
-      
-      // Handle file upload if new file selected
-      if (selectedFile) {
-        const uploadRes = await fetch(`/api/upload?filename=${encodeURIComponent(selectedFile.name)}`, {
-          method: 'POST',
-          body: selectedFile,
-        });
-        const uploadData = await uploadRes.json();
-        finalImageUrl = uploadData.url;
-      }
-      
-      if (!finalImageUrl) {
-        setError('An image is required');
-        setIsSaving(false);
-        return;
-      }
-
       const method = formData.id ? 'PUT' : 'POST';
       const url = formData.id ? `/api/projects/${formData.id}` : '/api/projects';
       
@@ -101,7 +128,7 @@ export default function AdminPortfolioManager() {
           description: formData.description,
           category: formData.category,
           display_order: formData.display_order,
-          image_url: finalImageUrl,
+          image_url: uploadedImageUrl,
         })
       });
       
@@ -156,7 +183,7 @@ export default function AdminPortfolioManager() {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="glass-panel w-full max-w-lg p-8 rounded-[32px] border border-white/10 shadow-2xl relative">
+          <div className="glass-panel w-full max-w-lg p-8 rounded-[32px] border border-white/10 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-display font-bold mb-6">{formData.id ? 'Edit' : 'Add'} Project</h2>
             
             <form onSubmit={handleSave} className="flex flex-col gap-5">
@@ -193,20 +220,49 @@ export default function AdminPortfolioManager() {
               <div className="flex flex-col gap-2">
                 <label className="text-sm font-medium text-gray-400 ml-2">Image</label>
                 <div 
-                  className="border-2 border-dashed border-white/20 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer hover:border-white/40 transition-colors"
-                  onClick={() => fileInputRef.current?.click()}
+                  className={`border-2 border-dashed ${uploadError ? 'border-red-500/50' : 'border-white/20'} rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer hover:border-white/40 transition-colors relative`}
+                  onClick={() => !isUploading && fileInputRef.current?.click()}
                 >
-                  <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={e => setSelectedFile(e.target.files?.[0] || null)} />
-                  <UploadCloud className="w-8 h-8 text-gray-400 mb-2" />
-                  <span className="text-sm text-gray-300">
-                    {selectedFile ? selectedFile.name : (existingImageUrl ? 'Click to replace image' : 'Click to upload image')}
-                  </span>
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*" 
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFileUpload(file);
+                    }} 
+                  />
+                  
+                  {isUploading ? (
+                    <div className="flex flex-col items-center">
+                      <Loader2 className="w-8 h-8 text-[var(--color-brand-purple-light)] animate-spin mb-2" />
+                      <span className="text-sm text-[var(--color-brand-purple-light)]">Uploading...</span>
+                    </div>
+                  ) : uploadedImageUrl ? (
+                    <div className="flex flex-col items-center">
+                      <div className="w-24 h-24 rounded-lg overflow-hidden mb-2 border border-white/20 relative">
+                        <img src={uploadedImageUrl} alt="Preview" className="w-full h-full object-cover" />
+                        <div className="absolute top-1 right-1 bg-green-500 text-white rounded-full">
+                          <CheckCircle2 className="w-4 h-4" />
+                        </div>
+                      </div>
+                      <span className="text-sm text-green-400 font-medium">Uploaded</span>
+                      <span className="text-xs text-gray-400 mt-1">Click to replace image</span>
+                    </div>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-8 h-8 text-gray-400 mb-2" />
+                      <span className="text-sm text-gray-300">Click to upload image</span>
+                    </>
+                  )}
                 </div>
+                {uploadError && <span className="text-sm text-red-400 ml-2">{uploadError}</span>}
               </div>
 
               <div className="flex justify-end gap-4 mt-4">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-3 rounded-xl font-medium hover:bg-white/10 transition-colors">Cancel</button>
-                <button type="submit" disabled={isSaving} className="px-6 py-3 rounded-xl font-medium bg-white text-black hover:bg-gray-200 transition-colors flex items-center gap-2">
+                <button type="submit" disabled={isSaving || isUploading} className="px-6 py-3 rounded-xl font-medium bg-white text-black hover:bg-gray-200 transition-colors flex items-center gap-2">
                   {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                   {isSaving ? 'Saving...' : 'Save Project'}
                 </button>
